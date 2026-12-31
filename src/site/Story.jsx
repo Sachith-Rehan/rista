@@ -1,0 +1,48 @@
+import { useEffect, useRef, useState } from 'react';
+import { scenes } from './content.js';
+import { createStage } from './stage.js';
+
+const N = scenes.length, HOLD = .42;           // share of each step where a flavour rests before the next pour
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const sceneTop = (i) => { const el = document.getElementById('flavours'); return el.offsetTop + (el.offsetHeight - innerHeight) * ((i + (i ? .04 : 0)) / (N - .7)); };
+
+export default function Story({ onScene }) {
+  const root = useRef(null), canvas = useRef(null), caps = useRef([]), veil = useRef(null), [flat, setFlat] = useState(false);
+
+  useEffect(() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stage = null; try { stage = createStage(canvas.current, { still }); } catch (e) { console.error(e); }
+    let raf, seen = true, shown = -1, pos = 0; const mouse = [.5, .5], aim = [.5, .5];
+    const place = () => clamp((scrollY - root.current.offsetTop) / (root.current.offsetHeight - innerHeight)) * (N - .7);
+    const frame = (now) => {
+      raf = requestAnimationFrame(frame); if (!seen) return;
+      const goal = place(); pos = still ? goal : pos + (goal - pos) * .14; if (Math.abs(goal - pos) < .0004) pos = goal;
+      mouse[0] += (aim[0] - mouse[0]) * .05; mouse[1] += (aim[1] - mouse[1]) * .05;
+      const base = Math.min(N - 1, Math.floor(pos)), raw = base < N - 1 ? clamp((pos - base - HOLD) / (1 - HOLD)) : 0;
+      const pour = still ? (raw > .5 ? 1 : 0) : raw * raw * (3 - 2 * raw);
+      stage?.draw(pos, pour, mouse, now);
+      const cur = pour > .5 ? base + 1 : base;
+      caps.current.forEach((el, i) => { const o = clamp((.40 - Math.abs(pos - i)) * 8); el.style.opacity = o; el.style.visibility = o ? 'visible' : 'hidden'; el.style.transform = still ? '' : `translateY(${(i - pos) * 90}px)`; });
+      if (cur !== shown) { shown = cur; onScene(cur); }
+    };
+    if (stage) stage.ready().then(() => { veil.current.classList.add('gone'); }); else { setFlat(true); veil.current.classList.add('gone'); }
+    raf = requestAnimationFrame(frame);
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); io.observe(root.current);
+    let w = innerWidth; const fit = () => { if (innerWidth === w && innerWidth < 800) return; w = innerWidth; stage?.resize(); };   // ignore the phone address bar
+    const move = (e) => { if (e.pointerType === 'mouse') { aim[0] = e.clientX / innerWidth; aim[1] = e.clientY / innerHeight; } };
+    addEventListener('resize', fit); addEventListener('pointermove', move, { passive: true });
+    return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener('resize', fit); removeEventListener('pointermove', move); };
+  }, []);
+
+  return (
+    <section id="flavours" className="story" ref={root} style={{ height: `${N * 125}svh` }} aria-label="Rista flavours">
+      <div className="stage">
+        {flat ? <img className="flat" src="/scenes/lineup.webp" alt="All seven Rista soft drinks" /> : <canvas ref={canvas} aria-hidden="true" />}
+        {scenes.map((s, i) => (
+          <div key={s.id} className="caption" ref={(e) => { caps.current[i] = e; }} style={{ '--glow': s.glow }}>
+            <h2>{s.name}</h2><p>{s.line}</p>
+          </div>))}
+        <div className="veil" ref={veil}><span className="logo" /></div>
+      </div>
+    </section>);
+}

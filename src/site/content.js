@@ -1,0 +1,20 @@
+// All words, colours and contact details for the site live here.
+export const contact = {
+  hotline: { label: '077 074 5205', tel: '+94770745205' },
+  care: { label: '0766 560 205', tel: '+94766560205' },
+  email: 'sisilrowater@gmail.com',
+  address: 'Potawa, Godawela, Omalpe, Sri Lanka',
+};
+
+// The bottle stands in for the "I" between the two halves of each word.
+// glow = the drink's own light, used for the lettering, the pour and the buttons.
+export const scenes = [
+  { id: 'orange', name: 'Orange', word: ['JU', 'CY'], glow: '#ff8a1f', line: 'The loud one. Straight from the ice box.' },
+  { id: 'cola', name: 'Cola', word: ['CH', 'LL'], glow: '#f0303a', line: 'Dark, cold, and gone before the ice melts.' },
+  { id: 'cream-soda', name: 'Cream Soda', word: ['SW', 'RL'], glow: '#ffc53d', line: 'The golden one everybody reaches for first.' },
+  { id: 'prite', name: 'Prite', word: ['TW', 'ST'], glow: '#5fe07a', line: 'Clear, sharp and green, for two in the afternoon.' },
+  { id: 'risto', name: 'Risto', word: ['SM', 'LE'], glow: '#ff4f8b', line: 'Bright red and ready for the birthday table.' },
+  { id: 'rgb', name: 'RGB', word: ['SP', 'CE'], glow: '#f0a04b', line: 'Ginger heat that catches up with you.' },
+  { id: 'soda', name: 'Soda', word: ['CR', 'SP'], glow: '#cfe3f5', line: 'Nothing but fizz. Drink it plain or mix it.' },
+  { id: 'water', name: 'Rista Water', word: ['DR', 'NK'], glow: '#8fdcff', line: 'Bottled drinking water. Health Ministry Reg. No. CFA/BW/285/2021-12.' },
+];
