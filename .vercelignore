@@ -1,0 +1,7 @@
+/assets
+/scripts
+/dist
+/.claude
+/.render
+node_modules
+.env*

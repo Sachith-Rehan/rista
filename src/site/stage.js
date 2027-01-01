@@ -8,7 +8,7 @@ in vec2 a; out vec2 v; void main(){ v = vec2(a.x*.5+.5, .5-a.y*.5); gl_Position 
 const FRAG = `#version 300 es
 precision highp float;
 in vec2 v; out vec4 o;
-uniform sampler2D iA, iB, wA, wB, mSoft, mWater, grain;
+uniform sampler2D iA, iB, wA, wB, mA, mB, grain;
 uniform vec3 gA, gB; uniform vec2 res, mouse; uniform float t, pour, dA, dB, watA, watB, live, open;
 
 float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -23,7 +23,7 @@ vec2 cover(vec2 p, float zoom){
   return q/zoom + vec2(.5,.5);
 }
 
-vec3 scene(sampler2D img, sampler2D word, vec3 glow, vec2 p, float d, float wat){
+vec3 scene(sampler2D img, sampler2D word, sampler2D mask, vec3 glow, vec2 p, float d, float wat){
   float zoom = 1.0 + .05*smoothstep(-1.,1.,d);
   vec2 lean = (mouse-.5)*.012*live;
   vec2 u = cover(p, zoom+.015) + lean;
@@ -35,7 +35,7 @@ vec3 scene(sampler2D img, sampler2D word, vec3 glow, vec2 p, float d, float wat)
   if (wat>.5) { vec2 sea = vec2(n(u*7.+vec2(t*.25,t*.2))-.5, n(u*7.+vec2(-t*.2,t*.28)+9.)-.5); u += live*sea*.011*mix(.12,1.,smoothstep(.07,.16,abs(u.x-.5))); }
   vec3 c = texture(img,u).rgb;
 
-  vec3 m = wat>.5 ? texture(mWater,u).rgb : texture(mSoft,u).rgb;
+  vec3 m = texture(mask,u).rgb;
   float bottle = m.r;
 
   // type standing behind the bottle, lit by the drink
@@ -43,7 +43,7 @@ vec3 scene(sampler2D img, sampler2D word, vec3 glow, vec2 p, float d, float wat)
   vec2 wp = p + vec2(-side*spread,0.) + lean*1.6;
   float inHalf = step(0., (wp.x-.5)*side);
   float a = texture(word, wp).r*inHalf;
-  float shade = 1.-.62*(wat>.5 ? texture(mWater,u-vec2(.018,.012)).g : texture(mSoft,u-vec2(.018,.012)).g);     // the bottle's soft shadow
+  float shade = 1.-.62*texture(mask,u-vec2(.018,.012)).g;     // the bottle's soft shadow
   float beam = exp(-pow(abs(p.x-.5-(mouse.x-.5)*.5*live)*1.5*min(1.,res.x/res.y),1.6)*2.2);
   float smoke = fbm(vec2(p.x*3.2+t*.03, p.y*2.6+t*.05));
   float lum = dot(c,vec3(.3,.59,.11));
@@ -87,7 +87,7 @@ vec3 bubbles(vec2 p, float amt){
 void main(){
   vec2 p = v; vec3 c;
   float slosh = sin(pour*3.14159);
-  if (pour<=0.) c = scene(iA,wA,gA,p,dA,watA);
+  if (pour<=0.) c = scene(iA,wA,mA,gA,p,dA,watA);
   else {
     float asp = res.x/res.y, x = p.x*asp;
     float lvl = mix(1.13,-.13,pour) + slosh*((p.x-.5)*.10*sin(pour*7.+t*.6) + .022*sin(x*5.+t*2.3) + .012*sin(x*11.-t*3.1) + .02*(n(vec2(x*3.,t*.9))-.5));
@@ -95,11 +95,11 @@ void main(){
     float in_ = smoothstep(-e,e,d);
     vec3 b = bubbles(p, .34*slosh);
     vec3 A = vec3(0.), B = vec3(0.);
-    if (in_<1.) { float up = exp(d*26.); A = scene(iA,wA,gA,p+vec2(0.,up*.012),dA,watA); A += gB*up*.32; }
+    if (in_<1.) { float up = exp(d*26.); A = scene(iA,wA,mA,gA,p+vec2(0.,up*.012),dA,watA); A += gB*up*.32; }
     if (in_>0.) {
       float near = exp(-d*7.);
       vec2 bend = vec2(n(vec2(x*4.,p.y*5.-t))-.5, n(vec2(x*4.+5.,p.y*5.+t))-.5)*(.012*slosh+.05*near) + vec2(0.,-near*.045) + b.xy;
-      B = scene(iB,wB,gB,p+bend,dB,watB);
+      B = scene(iB,wB,mB,gB,p+bend,dB,watB);
       float body = slosh*.5*exp(-d*1.5);
       B = mix(B, B*.45+gB*(.16+.34*near), body);                                   // the drink itself, tinting the view
       B += gB*near*near*.22 + mix(gB,vec3(1.),.55)*b.z*(.35+.4*near)*slosh;
@@ -123,7 +123,7 @@ export function createStage(canvas, { still }) {
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {}; for (let i = 0; i < gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(pr, i).name; U[n] = gl.getUniformLocation(pr, n); }
-  ['iA', 'iB', 'wA', 'wB', 'mSoft', 'mWater', 'grain'].forEach((n, i) => gl.uniform1i(U[n], i));
+  ['iA', 'iB', 'wA', 'wB', 'mA', 'mB', 'grain'].forEach((n, i) => gl.uniform1i(U[n], i));
 
   const texture = (src, old, wrap = gl.CLAMP_TO_EDGE) => {
     const t = old ?? gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -135,9 +135,9 @@ export function createStage(canvas, { still }) {
   gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, grain); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, dust);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   const blank = document.createElement('canvas'); blank.width = blank.height = 2; blank.getContext('2d').fillRect(0, 0, 2, 2);
-  const none = texture(blank), photos = [], words = [], masks = [none, none], asked = new Set();
+  const none = texture(blank), photos = [], words = [], asked = new Set();
   const load = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
-  const small = innerWidth < 800 ? '-m' : '';
+  const small = innerWidth < 800 ? '-m' : '', mask = {};
   const photo = (i) => { if (i < 0 || i >= scenes.length || asked.has(i)) return photos[i]; asked.add(i); return photos[i] = load(`/scenes/${scenes[i].id}${small}.webp`).then((im) => { photos[i] = texture(im, null, gl.MIRRORED_REPEAT); return photos[i]; }).catch(() => { asked.delete(i); photos[i] = undefined; }); };
   const isTex = (p) => p && !(p instanceof Promise);
 
@@ -161,22 +161,21 @@ export function createStage(canvas, { still }) {
   const size = () => { canvas.width = Math.round(canvas.clientWidth * ratio); canvas.height = Math.round(canvas.clientHeight * ratio); gl.viewport(0, 0, canvas.width, canvas.height); };
   size();
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
-  const started = performance.now(); let opened = null;
+  const started = performance.now(); 
 
   return {
     async ready() {
       const [a, b] = await Promise.all([load('/scenes/mask.png'), load('/scenes/mask-water.png'), photo(0), document.fonts.load('800 400px "Archivo Variable"')]);
-      masks[0] = texture(a); masks[1] = texture(b); setType(); opened = performance.now();
+      mask.drink = texture(a); mask.water = texture(b); setType();
     },
     resize() { size(); if (words.length) setType(); },
     draw(pos, pour, mouse, now) {
       const base = Math.min(scenes.length - 1, Math.floor(pos)), next = Math.min(base + 1, scenes.length - 1);
       photo(base); photo(next); photo(base + 2);
       const A = isTex(photos[base]) ? base : null, hasB = isTex(photos[next]); if (A === null) return false;
-      const set = (s, i, d) => { bind(s === 'A' ? 0 : 1, photos[i]); bind(s === 'A' ? 2 : 3, words[i] ?? none); gl.uniform3fv(U['g' + s], rgb(scenes[i].glow)); gl.uniform1f(U['d' + s], d); gl.uniform1f(U['wat' + s], scenes[i].id === 'water' ? 1 : 0); };
-      set('A', A, pos - base); set('B', hasB ? next : base, pos - next); bind(4, masks[0]); bind(5, masks[1]);
-      const since = opened ? (performance.now() - opened) / 1600 : 0, ease = 1 - Math.pow(1 - Math.min(1, since), 4);
-      gl.uniform1f(U.open, still ? 1 : ease); gl.uniform1f(U.pour, hasB && next !== base ? pour : 0); gl.uniform1f(U.t, still ? 4 : (now - started) / 1000); gl.uniform1f(U.live, still ? 0 : 1);
+      const set = (s, i, d) => { bind(s === 'A' ? 0 : 1, photos[i]); bind(s === 'A' ? 2 : 3, words[i] ?? none); gl.uniform3fv(U['g' + s], rgb(scenes[i].glow)); gl.uniform1f(U['d' + s], d); gl.uniform1f(U['wat' + s], scenes[i].id === 'water' ? 1 : 0); bind(s === 'A' ? 4 : 5, (scenes[i].id === 'water' ? mask.water : mask.drink) ?? none); };
+      set('A', A, pos - base); set('B', hasB ? next : base, pos - next);
+      gl.uniform1f(U.open, 1); gl.uniform1f(U.pour, hasB && next !== base ? pour : 0); gl.uniform1f(U.t, still ? 4 : (now - started) / 1000); gl.uniform1f(U.live, still ? 0 : 1);
       gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform2f(U.mouse, ...mouse); gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!timed && !still) {                                                         // one speed test, then pick the sharpest size that stays smooth
         timed = true; const px = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);

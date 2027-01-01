@@ -2,3 +2,5 @@ node_modules
 dist
 .render
 .env*
+
+.vercel

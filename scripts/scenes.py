@@ -3,7 +3,7 @@ import cv2, numpy as np
 from PIL import Image
 S, P = 'assets/scenes', 'public/scenes'
 FL = ['orange', 'cola', 'cream-soda', 'prite', 'risto', 'rgb', 'soda', 'water']
-for n in FL + ['lineup', 'shop']:
+for n in FL + ['lineup', 'omalpe']:
     im = Image.open(f'{S}/{n}.jpg').convert('RGB')
     im.save(f'{P}/{n}.webp', quality=82, method=5); w = 1600; im.resize((w, round(im.height * w / im.width)), 1).save(f'{P}/{n}-m.webp', quality=78, method=5)
 def mask(n):

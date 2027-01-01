@@ -6,6 +6,26 @@ export const contact = {
   address: 'Potawa, Godawela, Omalpe, Sri Lanka',
 };
 
+export const hero = {
+  title: ['Every kind', 'of cold.'],
+  line: 'Seven Rista soft drinks and drinking water, from Omalpe, Sri Lanka.',
+  cue: 'Scroll to pour',
+  alt: 'The whole Rista family: RGB, Cream Soda, Cola, Orange, Prite, Risto, Soda and Rista Water on wet stone with splashing water',
+};
+
+export const about = {
+  title: 'Bottled in Omalpe.',
+  story: 'We’re Sisilro Beverages. We make seven Rista soft drinks and bottle the water that sits beside them. Seven anniversaries in, we’re still looking for the next town to cool down.',
+  facts: [['Our brands', 'Rista and Sisilro'], ['Find us', 'Potawa, Godawela, Omalpe'], ['Water registration', 'Health Ministry CFA/BW/285/2021-12']],
+  photo: { alt: 'Sisilro water and Rista Cream Soda bottles set out along a table at our sixth anniversary', note: 'Our sixth anniversary. Photo: Studio Ranawaka' },
+};
+
+export const stock = {
+  title: 'Put Rista in your town.',
+  lead: 'We’re looking for distributors to carry Rista and Sisilro into more places. Here’s what you’ll need.',
+  needs: [['Bank guarantee', 'An adequate one'], ['Staff, warehouse and vehicle', 'To store and deliver'], ['FMCG distribution experience', 'An added advantage']],
+};
+
 // The bottle stands in for the "I" between the two halves of each word.
 // glow = the drink's own light, used for the lettering, the pour and the buttons.
 export const scenes = [
