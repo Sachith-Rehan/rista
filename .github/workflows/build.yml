@@ -1,7 +1,7 @@
-name: Build check
+name: Build and deploy
 
-# Checks that the site builds. Vercel is connected to this repository and does
-# the deploying: main goes to the live site, pull requests get a preview link.
+# Push to main: check the build, then update the live site.
+# Pull request: check the build only.
 on:
   push:
     branches: [main]
@@ -12,10 +12,14 @@ on:
 permissions:
   contents: read
 
+# Never run two deployments of the same branch at once.
+concurrency:
+  group: deploy-${{ github.ref }}
+
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -27,5 +31,20 @@ jobs:
       - name: Install packages
         run: npm ci
 
+      # Stops here if the site does not build, so a broken version never goes live.
       - name: Check that the site builds
         run: npm run build
+
+      - name: Deploy to Vercel
+        if: github.ref == 'refs/heads/main'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # The rista-official project. These IDs are not secret.
+          VERCEL_ORG_ID: team_4UWoudoOn2zVC832snYkbCI2
+          VERCEL_PROJECT_ID: prj_mJ9fQEmqdr5sNhiFilHLLIS9PooX
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::The VERCEL_TOKEN secret is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          npx --yes vercel@69.6.1 deploy --prod --yes --token="$VERCEL_TOKEN"
