@@ -1,7 +1,7 @@
 // All words, colours and contact details for the site live here.
 export const contact = {
-  hotline: { label: '077 074 5205', tel: '+94770745205' },
-  care: { label: '0766 560 205', tel: '+94766560205' },
+  hotline: { label: '077 000 0000', tel: '+94770000000' },
+  care: { label: '0760 000 000', tel: '+94760000000' },
   email: 'sisilrowater@gmail.com',
   address: 'Potawa, Godawela, Omalpe, Sri Lanka',
 };
