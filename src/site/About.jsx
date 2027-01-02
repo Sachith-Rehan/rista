@@ -15,7 +15,8 @@ export default memo(function About() {
         .fromTo('.dusk', { opacity: 0 }, { opacity: 1, duration: 12 }, 34)
         .fromTo('.story-text span', { opacity: 0 }, { opacity: .16, duration: 4 }, 41)
         .to('.story-text span', { opacity: 1, duration: 3, stagger: { amount: 27 } }, 45)
-        .fromTo('.print', { y: () => innerHeight, rotate: (i) => i ? -14 : 14 }, { y: 0, rotate: (i) => i ? -3 : 3, duration: 13, stagger: 4, ease: 'power3.out' }, 57)
+        .fromTo('.print:first-child', { y: () => innerHeight, rotate: 14 }, { y: 0, rotate: 3, duration: 13, ease: 'power3.out' }, 57)
+        .fromTo('.print:last-child', { y: () => innerHeight, rotate: -14 }, { y: 0, rotate: -3, duration: 13, ease: 'power3.out' }, 61)   // not one staggered tween: that leaves the second photo on screen from the start
         .fromTo('.about .facts', { opacity: 0 }, { opacity: 1, duration: 8 }, 74)
         .to({}, { duration: 14 });
     }, root);

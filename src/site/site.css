@@ -51,6 +51,7 @@ h2{font-weight:800;font-stretch:125%;font-size:clamp(30px,min(5.6vw,10svh),88px)
 .levels button:hover::before{width:24px;opacity:1}
 .levels button[aria-current=true]::before{width:32px;height:3px;opacity:1;background:var(--glow)}
 .levels img,.burger{display:none}
+@media(max-aspect-ratio:5/4) and (max-height:740px){.hero-foot{font-size:13.5px;line-height:1.35;bottom:8px;gap:0}}
 @media(min-aspect-ratio:9/16) and (max-aspect-ratio:5/4){.shot{-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}}
 
 .about{height:400svh;position:relative;background:#08080a}
@@ -60,7 +61,7 @@ h2{font-weight:800;font-stretch:125%;font-size:clamp(30px,min(5.6vw,10svh),88px)
 .about-stage::after{inset:auto 0 -1px;transform:scaleY(-1)}
 .dusk{position:absolute;inset:0;background:rgb(8 8 10/.84)}
 .about h2{position:absolute;z-index:2;left:var(--pad);width:46%;bottom:clamp(32px,9svh,88px);font-size:clamp(40px,min(6.5vw,20svh),128px);line-height:.94;letter-spacing:-.035em;text-shadow:0 4px 60px rgb(0 0 0/.6)}
-@media(max-aspect-ratio:1/1){.view{object-position:69.3% 50%;transform-origin:50% 49%}.about h2{width:auto;right:var(--pad);bottom:auto;top:clamp(76px,10.5svh,120px);font-size:clamp(36px,min(11.5vw,7svh),96px)}}
+@media(max-aspect-ratio:1/1){.view{object-position:69.3% 50%;transform-origin:50% 49%}.about h2{width:auto;right:var(--pad);bottom:clamp(28px,5.5svh,64px);font-size:clamp(40px,min(13.5vw,8.4svh),112px)}.about-stage::after{height:46svh;background:linear-gradient(#08080a 6%,rgb(8 8 10/.78) 42%,transparent)}}
 .about-body{position:absolute;z-index:2;inset:clamp(88px,14svh,128px) var(--pad) clamp(28px,6svh,64px);display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:1fr auto;gap:clamp(20px,4svh,40px) clamp(32px,5vw,88px);align-items:center}
 .story-text{font-size:clamp(25px,min(3.9vw,7.4svh),64px);line-height:1.16;font-weight:650;font-stretch:112%;letter-spacing:-.02em;text-wrap:pretty}
 .prints{justify-self:end;width:100%;display:flex;flex-direction:column;align-items:flex-end}.print+.print{align-self:flex-start;margin-top:4px;transform:rotate(-3deg)}
