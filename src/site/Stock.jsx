@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { contact, stock } from './content.js';
 
@@ -35,7 +35,7 @@ function useFog(door, canvas) {
   }, []);
 }
 
-export default function Stock() {
+export default memo(function Stock() {
   const door = useRef(null), fog = useRef(null); useFog(door, fog);
   return (
     <section id="stock" className="stock" data-stop=".7">
@@ -52,4 +52,4 @@ export default function Stock() {
         </div>
       </div>
     </section>);
-}
+});

@@ -23,7 +23,7 @@ export default function Footer({ jump }) {
         </div>
         <nav aria-label="Footer">
           <h3>Explore</h3>
-          <ul>{[['#range', 'Flavours'], ['#water', 'Rista Water'], ['#about', 'About us'], ['#stock', 'Stock Rista']].map(([h, t]) => <li key={h}><a href={h} onClick={jump}>{t}</a></li>)}</ul>
+          <ul>{[['#flavours', 'Flavours'], ['#water', 'Rista Water'], ['#about', 'About us'], ['#stock', 'Stock Rista']].map(([h, t]) => <li key={h}><a href={h} onClick={jump}>{t}</a></li>)}</ul>
         </nav>
       </div>
       <div className="legal"><span>© {new Date().getFullYear()} Sisilro Beverages (Pvt) Ltd</span><span>Water: Health Ministry Reg. No. <span style={{ whiteSpace: 'nowrap' }}>CFA/BW/285/2021-12</span></span><a href="#top" onClick={jump}>Back to top</a></div>

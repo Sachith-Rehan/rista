@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { hero, scenes } from './content.js';
 import { createStage } from './stage.js';
 
@@ -6,23 +6,26 @@ const N = scenes.length, HOLD = .42;           // share of each step where a fla
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const sceneTop = (i) => { const el = document.getElementById('flavours'); return el.offsetTop + Math.max(i ? 0 : innerHeight * .34, (el.offsetHeight - innerHeight) * ((i + (i ? .04 : 0)) / (N - .7))); };   // the first scene shows once the opening photo has dissolved
 
-export default function Story({ onScene }) {
+export default memo(function Story({ onScene }) {
   const root = useRef(null), canvas = useRef(null), caps = useRef([]), veil = useRef(null), [flat, setFlat] = useState(false);
 
   useEffect(() => {
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
     let stage = null; try { stage = createStage(canvas.current, { still }); } catch (e) { console.error(e); }
-    let raf, seen = true, shown = -1, pos = 0; const mouse = [.5, .5], aim = [.5, .5];
+    let raf, seen = true, shown = -1, pos = 0, last = 0, drawn = 0; const mouse = [.5, .5], aim = [.5, .5];
     const place = () => clamp((scrollY - root.current.offsetTop) / (root.current.offsetHeight - innerHeight)) * (N - .7);
     const frame = (now) => {
       raf = requestAnimationFrame(frame); if (!seen) return;
-      const goal = place(); pos = still ? goal : pos + (goal - pos) * .14; if (Math.abs(goal - pos) < .0004) pos = goal;
+      const dt = Math.min(100, now - last); last = now;
+      if (drawn > 20 && !still && scrollY < root.current.offsetTop * .9) return;   // the opening photo still covers everything
+      const goal = place(); pos = still ? goal : pos + (goal - pos) * (1 - Math.exp(-dt / (touch ? 70 : 110)));   // same feel at 30, 60 or 120 frames a second
+      if (Math.abs(goal - pos) < .0004) pos = goal;
       mouse[0] += (aim[0] - mouse[0]) * .05; mouse[1] += (aim[1] - mouse[1]) * .05;
       const base = Math.min(N - 1, Math.floor(pos)), raw = base < N - 1 ? clamp((pos - base - HOLD) / (1 - HOLD)) : 0;
       const pour = still ? (raw > .5 ? 1 : 0) : raw * raw * (3 - 2 * raw);
-      const ease = clamp((pos - .22) * 7); stage?.draw(pos, pour, mouse.map((m) => .5 + (m - .5) * ease), now);   // hold still while the opening photo lands on this bottle
+      const ease = clamp((pos - .22) * 7); if (stage?.draw(pos, pour, mouse.map((m) => .5 + (m - .5) * ease), now)) drawn++;   // hold still while the opening photo lands on this bottle
       const cur = pour > .5 ? base + 1 : base;
-      caps.current.forEach((el, i) => { const o = clamp((.40 - Math.abs(pos - i)) * 8); el.style.opacity = o; el.style.visibility = o ? 'visible' : 'hidden'; el.style.transform = still ? '' : `translateY(${(i - pos) * 90}px)`; });
+      caps.current.forEach((el, i) => { const o = clamp((.40 - Math.abs(pos - i)) * 8); if (!o && el.style.visibility === 'hidden') return; el.style.opacity = o; el.style.visibility = o ? 'visible' : 'hidden'; el.style.transform = still ? '' : `translateY(${(i - pos) * 90}px)`; });
       if (cur !== shown) { shown = cur; onScene(cur); }
     };
     if (stage) stage.ready().then(() => { veil.current.classList.add('gone'); }); else { setFlat(true); veil.current.classList.add('gone'); }
@@ -45,4 +48,4 @@ export default function Story({ onScene }) {
         <div className="veil" ref={veil}><span className="logo" /></div>
       </div>
     </section>);
-}
+});

@@ -17,7 +17,10 @@ export const about = {
   title: 'Bottled in Omalpe.',
   story: 'We’re Sisilro Beverages. We make seven Rista soft drinks and bottle the water that sits beside them. Seven anniversaries in, we’re still looking for the next town to cool down.',
   facts: [['Our brands', 'Rista and Sisilro'], ['Find us', 'Potawa, Godawela, Omalpe'], ['Water registration', 'Health Ministry CFA/BW/285/2021-12']],
-  photo: { alt: 'Sisilro water and Rista Cream Soda bottles set out along a table at our sixth anniversary', note: 'Our sixth anniversary. Photo: Studio Ranawaka' },
+  photos: [
+    { src: '/scenes/about.webp', width: 770, height: 530, alt: 'Sisilro water and Rista Cream Soda bottles set out along a table at our sixth anniversary', note: 'Our sixth anniversary.' },
+    { src: '/scenes/mugs.webp', width: 930, height: 530, alt: 'Two white mugs printed for the day, one with the Sisilro sixth anniversary logo and one with a Sinhala message', note: 'The mugs we made for the day.' },
+  ],
 };
 
 export const stock = {

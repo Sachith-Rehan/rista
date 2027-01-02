@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { about } from './content.js';
 
 // Opens close on the Orange bottle, pulls back to the hills at first light, then tells the story word by word.
-export default function About() {
+export default memo(function About() {
   const root = useRef(null);
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -15,7 +15,7 @@ export default function About() {
         .fromTo('.dusk', { opacity: 0 }, { opacity: 1, duration: 12 }, 34)
         .fromTo('.story-text span', { opacity: 0 }, { opacity: .16, duration: 4 }, 41)
         .to('.story-text span', { opacity: 1, duration: 3, stagger: { amount: 27 } }, 45)
-        .fromTo('.print', { y: () => innerHeight, rotate: 14 }, { y: 0, rotate: 3, duration: 16, ease: 'power3.out' }, 58)
+        .fromTo('.print', { y: () => innerHeight, rotate: (i) => i ? -14 : 14 }, { y: 0, rotate: (i) => i ? -3 : 3, duration: 13, stagger: 4, ease: 'power3.out' }, 57)
         .fromTo('.about .facts', { opacity: 0 }, { opacity: 1, duration: 8 }, 74)
         .to({}, { duration: 14 });
     }, root);
@@ -29,9 +29,9 @@ export default function About() {
         <h2>{about.title}</h2>
         <div className="about-body">
           <p className="story-text">{about.story.split(' ').map((w, i) => <span key={i}>{w} </span>)}</p>
-          <figure className="print"><img src="/scenes/about.webp" width="770" height="530" alt={about.photo.alt} loading="lazy" /><figcaption>{about.photo.note}</figcaption></figure>
+          <div className="prints">{about.photos.map(({ note, ...img }) => <figure className="print" key={img.src}><img {...img} loading="lazy" /><figcaption>{note}</figcaption></figure>)}</div>
           <dl className="facts">{about.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         </div>
       </div>
     </section>);
-}
+});

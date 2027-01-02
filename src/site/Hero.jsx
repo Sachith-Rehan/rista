@@ -1,20 +1,20 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { hero } from './content.js';
 
 // Where the Orange bottle stands in each photo (centre x, centre y, height), measured by scripts/compare.py,
 // and where the very same bottle stands in the first flavour scene.
-const WIDE = { x: .4812, y: .5786, h: .7115, ratio: 16 / 9 }, TALL = { x: .4093, y: .7026, h: .3511, ratio: 9 / 16 }, SCENE = { x: -.0004 * 16 / 9, y: .5034, h: .8774 };
+const WIDE = { x: .4812, y: .5786, h: .7115, ratio: 16 / 9 }, TALL = { x: .4993, y: .635, h: .48, ratio: 9 / 16 }, SCENE = { x: -.0004 * 16 / 9, y: .5034, h: .8774 };
 const tallQuery = '(max-aspect-ratio: 5/4)';
 
 const Photo = ({ className }) => (
   <picture>
-    <source media={tallQuery} srcSet="/scenes/family-tall.webp" />
+    <source media={tallQuery} srcSet="/scenes/phone.webp" />
     <img className={className} src="/scenes/family.webp" srcSet="/scenes/family-m.webp 1600w, /scenes/family.webp 2688w" sizes="178vh" alt={className.includes('front') ? '' : hero.alt} fetchPriority="high" />
   </picture>);
 
 // The whole family in one picture. Scrolling pushes in on Orange until it lands exactly on the first flavour scene.
-export default function Hero() {
+export default memo(function Hero() {
   const root = useRef(null), mist = useRef(null);
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -47,4 +47,4 @@ export default function Hero() {
         <div className="hero-foot"><div>{hero.line}</div><div>{hero.cue}</div></div>
       </div>
     </section>);
-}
+});

@@ -136,9 +136,13 @@ export function createStage(canvas, { still }) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   const blank = document.createElement('canvas'); blank.width = blank.height = 2; blank.getContext('2d').fillRect(0, 0, 2, 2);
   const none = texture(blank), photos = [], words = [], asked = new Set();
-  const load = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i; };
+  const load = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
+  let scrolled = 0; addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true });
+  // Handing a photo to the graphics card takes a moment, so wait for a pause in the scrolling unless it is needed right now.
+  const pause = async (i) => { while (performance.now() - scrolled < 180 && Math.abs(i - at) > 1) await new Promise((r) => setTimeout(r, 60)); };
+  let at = 0;
   const small = innerWidth < 800 ? '-m' : '', mask = {};
-  const photo = (i) => { if (i < 0 || i >= scenes.length || asked.has(i)) return photos[i]; asked.add(i); return photos[i] = load(`/scenes/${scenes[i].id}${small}.webp`).then((im) => { photos[i] = texture(im, null, gl.MIRRORED_REPEAT); return photos[i]; }).catch(() => { asked.delete(i); photos[i] = undefined; }); };
+  const photo = (i) => { if (i < 0 || i >= scenes.length || asked.has(i)) return photos[i]; asked.add(i); return photos[i] = load(`/scenes/${scenes[i].id}${small}.webp`).then(async (im) => { await pause(i); photos[i] = texture(im, null, gl.MIRRORED_REPEAT); im.close(); return photos[i]; }).catch(() => { asked.delete(i); photos[i] = undefined; }); };
   const isTex = (p) => p && !(p instanceof Promise);
 
   // The words are drawn to fit the space left and right of the bottle, whatever the screen shape.
@@ -157,31 +161,41 @@ export function createStage(canvas, { still }) {
     });
   };
 
-  let ratio = Math.min(devicePixelRatio, 1.5), timed = false;
+  let ratio = Math.min(devicePixelRatio, 1.5);
   const size = () => { canvas.width = Math.round(canvas.clientWidth * ratio); canvas.height = Math.round(canvas.clientHeight * ratio); gl.viewport(0, 0, canvas.width, canvas.height); };
   size();
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
-  const started = performance.now(); 
+  const started = performance.now();
+
+  // Always start at full sharpness. Only if real frames stay slow for a while, draw a little smaller,
+  // and go back to sharp if that did not make it any smoother (a 30 fps battery saver, for example).
+  const least = Math.min(.75, ratio); let gaps = [], before = 0, warm = 60, prev = 0, slow = null, fixed = still;
+  const pace = (now) => {
+    const gap = now - before; before = now; if (fixed || gap > 250) return; if (warm > 0) { warm--; return; }
+    gaps.push(gap); if (gaps.length < 60) return;
+    const typical = gaps.sort((a, b) => a - b).slice(0, 54).reduce((a, b) => a + b) / 54; gaps = [];   // average, leaving out one-off hitches
+    if (slow && typical > slow * .92) { ratio = prev; size(); fixed = true; return; }
+    if (typical < 24) { slow = null; return; }
+    if (ratio <= least) { fixed = true; return; }
+    slow = typical; prev = ratio; ratio = Math.max(least, ratio * .85); size(); warm = 10;
+  };
 
   return {
     async ready() {
       const [a, b] = await Promise.all([load('/scenes/mask.png'), load('/scenes/mask-water.png'), photo(0), document.fonts.load('800 400px "Archivo Variable"')]);
       mask.drink = texture(a); mask.water = texture(b); setType();
+      (async () => { for (let i = 1; i < scenes.length; i++) { await photo(i); await new Promise((r) => setTimeout(r, 120)); } })();   // the rest, one at a time
     },
     resize() { size(); if (words.length) setType(); },
     draw(pos, pour, mouse, now) {
       const base = Math.min(scenes.length - 1, Math.floor(pos)), next = Math.min(base + 1, scenes.length - 1);
-      photo(base); photo(next); photo(base + 2);
+      at = base; photo(base); photo(next);
       const A = isTex(photos[base]) ? base : null, hasB = isTex(photos[next]); if (A === null) return false;
+      pace(now);
       const set = (s, i, d) => { bind(s === 'A' ? 0 : 1, photos[i]); bind(s === 'A' ? 2 : 3, words[i] ?? none); gl.uniform3fv(U['g' + s], rgb(scenes[i].glow)); gl.uniform1f(U['d' + s], d); gl.uniform1f(U['wat' + s], scenes[i].id === 'water' ? 1 : 0); bind(s === 'A' ? 4 : 5, (scenes[i].id === 'water' ? mask.water : mask.drink) ?? none); };
       set('A', A, pos - base); set('B', hasB ? next : base, pos - next);
       gl.uniform1f(U.open, 1); gl.uniform1f(U.pour, hasB && next !== base ? pour : 0); gl.uniform1f(U.t, still ? 4 : (now - started) / 1000); gl.uniform1f(U.live, still ? 0 : 1);
       gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform2f(U.mouse, ...mouse); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (!timed && !still) {                                                         // one speed test, then pick the sharpest size that stays smooth
-        timed = true; const px = new Uint8Array(4), wait = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-        gl.uniform1f(U.pour, .5); gl.drawArrays(gl.TRIANGLES, 0, 3); wait(); const t0 = performance.now(); for (let i = 0; i < 4; i++) { gl.drawArrays(gl.TRIANGLES, 0, 3); wait(); }
-        const cost = (performance.now() - t0) / 4, best = Math.max(.7, Math.min(ratio, ratio * Math.sqrt(10 / cost))); if (best < ratio) { ratio = best; size(); }
-      }
       return true;
     },
   };
