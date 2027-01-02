@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { contact, scenes } from './content.js';
 import Hero from './Hero.jsx';
-import Story, { sceneTop } from './Story.jsx';
+import Story, { sceneTop, travel } from './Story.jsx';
 import About from './About.jsx';
 import Stock from './Stock.jsx';
 import Footer from './Footer.jsx';
@@ -12,7 +12,7 @@ import Footer from './Footer.jsx';
 gsap.registerPlugin(ScrollTrigger);   // every scroll scene on the page depends on this
 
 // Scroll scenes are taller than the screen; menu links land where the scene has finished arriving.
-const settle = (h) => { const el = document.querySelector(h); return el.offsetTop + (el.offsetHeight - innerHeight) * (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : +(el.dataset.stop ?? 0)); };
+const settle = (h) => { const el = document.querySelector(h); return el.offsetTop + travel(el) * (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : +(el.dataset.stop ?? 0)); };
 
 const place = (h) => h === '#flavours' ? sceneTop(0) : h === '#water' ? sceneTop(7) : h === '#about' || h === '#stock' ? settle(h) : 0;
 
@@ -31,11 +31,11 @@ function keepPlace(move) {
   const mark = () => {
     if (innerWidth !== w) return;
     el = parts.findLast((p) => p.offsetTop <= scrollY); if (!el) { part = scrollY / innerHeight; return; }
-    const y = scrollY - el.offsetTop, run = el.offsetHeight - innerHeight; part = y <= run ? y / run : 1 + (y - run) / innerHeight;
+    const y = scrollY - el.offsetTop, run = travel(el); part = y < run ? y / run : 1 + (y - run) / innerHeight;
   };
   const fit = () => {
     if (innerWidth === w && (touch || innerHeight === h)) return;      // a phone's address bar sliding away is not a resize
-    w = innerWidth; h = innerHeight; const run = el ? el.offsetHeight - h : 0;
+    w = innerWidth; h = innerHeight; const run = el ? travel(el) : 0;
     move(!el ? part * h : el.offsetTop + (part <= 1 ? part * run : run + (part - 1) * h));
   };
   mark(); addEventListener('scroll', mark, { passive: true }); addEventListener('resize', fit);
@@ -53,7 +53,7 @@ export default function App() {
     let tick;
     if (!calm && !matchMedia('(pointer: coarse)').matches) {   // phones already scroll smoothly by themselves; a library on top only gets in the way
       const l = lenis.current = new Lenis({ lerp: .11 }); l.on('scroll', ScrollTrigger.update); tick = (t) => l.raf(t * 1000); gsap.ticker.add(tick); gsap.ticker.lagSmoothing(0); }
-    const story = document.getElementById('flavours'), check = () => { setPast(scrollY > story.offsetTop + story.offsetHeight - innerHeight + 4); setIntro(scrollY < story.offsetTop + innerHeight * .1); };
+    const story = document.getElementById('flavours'), check = () => { setPast(scrollY > story.offsetTop + travel(story) + 4); setIntro(scrollY < story.offsetTop + innerHeight * .1); };
     check(); addEventListener('scroll', check, { passive: true });
     const snap = (y) => { const l = lenis.current; if (l) { l.resize(); l.scrollTo(y, { immediate: true, force: true }); } else scrollTo(0, y); };
     const drop = keepPlace(snap);

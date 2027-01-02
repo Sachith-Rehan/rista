@@ -4,7 +4,8 @@ import { createStage } from './stage.js';
 
 const N = scenes.length, HOLD = .42;           // share of each step where a flavour rests before the next pour
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-export const sceneTop = (i) => { const el = document.getElementById('flavours'); return el.offsetTop + Math.max(i ? 0 : innerHeight * .34, (el.offsetHeight - innerHeight) * ((i + (i ? .04 : 0)) / (N - .7))); };   // the first scene shows once the opening photo has dissolved
+export const travel = (el) => el.offsetHeight - el.firstElementChild.offsetHeight;   // how far a pinned scene scrolls; unlike innerHeight, steady while a phone's address bar slides
+export const sceneTop = (i) => { const el = document.getElementById('flavours'); return el.offsetTop + Math.max(i ? 0 : innerHeight * .34, travel(el) * ((i + (i ? .04 : 0)) / (N - .7))); };   // the first scene shows once the opening photo has dissolved
 
 export default memo(function Story({ onScene }) {
   const root = useRef(null), canvas = useRef(null), caps = useRef([]), veil = useRef(null), [flat, setFlat] = useState(false);
@@ -13,7 +14,7 @@ export default memo(function Story({ onScene }) {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
     let stage = null; try { stage = createStage(canvas.current, { still }); } catch (e) { console.error(e); }
     let raf, seen = true, shown = -1, pos = 0, last = 0, drawn = 0; const mouse = [.5, .5], aim = [.5, .5];
-    const place = () => clamp((scrollY - root.current.offsetTop) / (root.current.offsetHeight - innerHeight)) * (N - .7);
+    const place = () => clamp((scrollY - root.current.offsetTop) / travel(root.current)) * (N - .7);
     const frame = (now) => {
       raf = requestAnimationFrame(frame); if (!seen) return;
       const dt = Math.min(100, now - last); last = now;
@@ -31,7 +32,7 @@ export default memo(function Story({ onScene }) {
     if (stage) stage.ready().then(() => { veil.current.classList.add('gone'); }); else { setFlat(true); veil.current.classList.add('gone'); }
     raf = requestAnimationFrame(frame);
     const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; }); io.observe(root.current);
-    let w = innerWidth; const fit = () => { if (innerWidth === w && innerWidth < 800) return; w = innerWidth; stage?.resize(); };   // ignore the phone address bar
+    const area = () => `${canvas.current?.clientWidth}x${canvas.current?.clientHeight}`; let was = area(); const fit = () => { if (area() === was) return; was = area(); stage?.resize(); };   // a sliding address bar leaves the picture's size alone
     const move = (e) => { if (e.pointerType === 'mouse') { aim[0] = e.clientX / innerWidth; aim[1] = e.clientY / innerHeight; } };
     addEventListener('resize', fit); addEventListener('pointermove', move, { passive: true });
     return () => { cancelAnimationFrame(raf); io.disconnect(); removeEventListener('resize', fit); removeEventListener('pointermove', move); };
